@@ -1,6 +1,4 @@
 {
-  // Each entry starts the game with `gradlew :<loader>:runClient --debug-jvm` (see tasks.json),
-  // waits for the debug port, then attaches. Stopping the debugger stops the game.
   "version": "0.2.0",
   "configurations": [
     {
