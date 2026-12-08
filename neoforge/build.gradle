@@ -13,7 +13,7 @@ neoForge {
     runs {
         configureEach {
             systemProperty('neoforge.enabledGameTestNamespaces', mod_id)
-            ideName = "NeoForge ${it.name.capitalize()} (${project.path})" // Unify the run config names with fabric
+            disableIdeRun() // F5 goes through Gradle (see .vscode), not VS Code's own bin/main output
         }
         client {
             client()

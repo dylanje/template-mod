@@ -34,30 +34,30 @@ jar {
     }
 }
 
+var expandProps = [
+        'version'                      : version,
+        'group'                        : project.group, //Else we target the task's group.
+        'minecraft_version'            : minecraft_version,
+        'minecraft_version_range'      : minecraft_version_range,
+        'fabric_version'               : fabric_version,
+        'fabric_loader_version'        : fabric_loader_version,
+        'mod_name'                     : mod_name,
+        'mod_author'                   : mod_author,
+        'mod_id'                       : mod_id,
+        'license'                      : license,
+        'description'                  : project.description,
+        'neoforge_version'             : neoforge_version,
+        'neoforge_loader_version_range': neoforge_loader_version_range,
+        'credits'                      : credits,
+        'homepage'                     : "${homepage_base}${mod_id}",
+        'java_version'                 : java_version
+]
+
+var jsonExpandProps = expandProps.collectEntries {
+    key, value -> [(key): value instanceof String ? value.replace('\n', '\\\\n') : value]
+}
+
 processResources {
-    var expandProps = [
-            'version'                      : version,
-            'group'                        : project.group, //Else we target the task's group.
-            'minecraft_version'            : minecraft_version,
-            'minecraft_version_range'      : minecraft_version_range,
-            'fabric_version'               : fabric_version,
-            'fabric_loader_version'        : fabric_loader_version,
-            'mod_name'                     : mod_name,
-            'mod_author'                   : mod_author,
-            'mod_id'                       : mod_id,
-            'license'                      : license,
-            'description'                  : project.description,
-            'neoforge_version'             : neoforge_version,
-            'neoforge_loader_version_range': neoforge_loader_version_range,
-            'credits'                      : credits,
-            'homepage'                     : "${homepage_base}${mod_id}",
-            'java_version'                 : java_version
-    ]
-
-    var jsonExpandProps = expandProps.collectEntries {
-        key, value -> [(key): value instanceof String ? value.replace('\n', '\\\\n') : value]
-    }
-
     filesMatching(['META-INF/mods.toml', 'META-INF/neoforge.mods.toml']) {
         expand expandProps
     }
@@ -67,6 +67,24 @@ processResources {
     }
 
     inputs.properties(expandProps)
+}
+
+// Mod metadata (fabric.mod.json, neoforge.mods.toml) lives in src/main/templates and is expanded into
+// src/generated/templates, a resource folder. VS Code's own compiler copies resources into bin/main without
+// expanding ${...}, so keeping placeholders out of the resource folders is what lets F5 launch the game.
+if (file('src/main/templates').exists()) {
+    var expandTemplates = tasks.register('expandTemplates', Sync) {
+        from('src/main/templates')
+        into('src/generated/templates')
+        filesMatching(['META-INF/mods.toml', 'META-INF/neoforge.mods.toml']) {
+            expand expandProps
+        }
+        filesMatching(['fabric.mod.json']) {
+            expand jsonExpandProps
+        }
+        inputs.properties(expandProps)
+    }
+    sourceSets.main.resources.srcDir(expandTemplates)
 }
 
 publishing {

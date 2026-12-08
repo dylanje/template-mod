@@ -43,3 +43,14 @@ tasks.named('sourcesJar', Jar) {
     dependsOn(configurations.commonResources)
     from(configurations.commonResources)
 }
+
+// F5 in VS Code runs `gradlew :<loader>:runClient --debug-jvm` and attaches its debugger here.
+// Pin the socket to IPv4 so attaching doesn't depend on how "localhost" resolves on each PC.
+tasks.withType(JavaExec).configureEach {
+    debugOptions {
+        host = '127.0.0.1'
+        port = 5005
+        server = true
+        suspend = true
+    }
+}

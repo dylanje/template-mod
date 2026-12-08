@@ -17,13 +17,13 @@ loom {
         client {
             client()
             setConfigName('Fabric Client')
-            ideConfigGenerated(true)
+            ideConfigGenerated(false) // F5 goes through Gradle (see .vscode)
             runDir('runs/client')
         }
         server {
             server()
             setConfigName('Fabric Server')
-            ideConfigGenerated(true)
+            ideConfigGenerated(false) // F5 goes through Gradle (see .vscode)
             runDir('runs/server')
         }
     }

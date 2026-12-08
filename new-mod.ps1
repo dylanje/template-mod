@@ -12,7 +12,7 @@ param(
     # Display name shown in the mod list, e.g. "Better Beds".
     [Parameter(Mandatory)][string]$Name,
     [string]$Description = "",
-    # Skip the first build and VS Code launch-config generation.
+    # Skip the first build.
     [switch]$NoBuild
 )
 $ErrorActionPreference = 'Stop'
@@ -31,10 +31,10 @@ if (-not $Description) { $Description = "$Name, a sleepydylon mod." }
 Write-Host "Creating $Name ($Id) in $target, main class $className"
 
 # 1. Copy, skipping build output, caches, game run folders and VS Code's compiled output.
-robocopy $template $target /E /NFL /NDL /NJH /NJS /NP /XD build .gradle runs bin .git /XF new-mod.ps1 | Out-Null
+robocopy $template $target /E /NFL /NDL /NJH /NJS /NP /XD build .gradle runs bin .git (Join-Path $template "fabric\src\generated\templates") (Join-Path $template "neoforge\src\generated\templates") /XF new-mod.ps1 | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "Copy failed (robocopy exit $LASTEXITCODE)" }
 
-# 2. Rename package folders, the main class files and resource files.
+# 2. Rename package folders, the main class files and resource files (mod metadata sits in src\main\templates).
 foreach ($m in 'common', 'fabric', 'neoforge') {
     $pkg = Join-Path $target "$m\src\main\java\com\sleepydylon\templatemod"
     if (Test-Path $pkg) { Rename-Item $pkg $Id }
@@ -66,15 +66,11 @@ Get-ChildItem $target -Recurse -File |
         if ($new -ne $text) { [IO.File]::WriteAllText($_.FullName, $new) }
     }
 
-# Launch configs hold absolute paths: drop the template's. Fabric's are regenerated below;
-# NeoForge's are written by its Gradle plugin when VS Code first imports the project.
-Remove-Item (Join-Path $target '.vscode\launch.json') -ErrorAction SilentlyContinue
-
-# 4. First build + Fabric launch configs (also proves the copy compiles).
+# 4. First build (proves the copy compiles). F5 configs in .vscode are relative, so they work as copied.
 if (-not $NoBuild) {
     Push-Location $target
     try {
-        & .\gradlew.bat build :fabric:vscode --console=plain
+        & .\gradlew.bat build --console=plain
         if ($LASTEXITCODE -ne 0) { throw "Build failed; see output above." }
     } finally { Pop-Location }
 }
